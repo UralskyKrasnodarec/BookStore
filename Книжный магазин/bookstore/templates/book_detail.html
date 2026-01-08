@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} - Книжный магазин{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="margin: 2rem 0;">
+        <a href="{{ url_for('books') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Назад к каталогу
+        </a>
+    </div>
+    
+    <div class="book-detail" style="background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; margin-bottom: 2rem;">
+            <!-- Обложка книги -->
+            <div class="book-cover" style="background: linear-gradient(135deg, #3498db, #2c3e50); height: 300px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 4rem;">
+                <i class="fas fa-book"></i>
+            </div>
+            
+            <!-- Информация о книге -->
+            <div class="book-info">
+                <h1 style="margin-bottom: 0.5rem;">{{ book.title }}</h1>
+                <p style="font-size: 1.2rem; color: #7f8c8d; margin-bottom: 1rem;">{{ book.author }}</p>
+                
+                <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                    <span style="background: #3498db; color: white; padding: 0.3rem 0.8rem; border-radius: 20px;">
+                        {{ book.category }}
+                    </span>
+                    <span style="background: #95a5a6; color: white; padding: 0.3rem 0.8rem; border-radius: 20px;">
+                        {{ book.year }} год
+                    </span>
+                </div>
+                
+                <div style="font-size: 1.5rem; color: #27ae60; font-weight: bold; margin-bottom: 1.5rem;">
+                    ${{ book.price }}
+                </div>
+                
+                <div style="margin-bottom: 1.5rem;">
+                    <span style="color: {% if book.available %}#27ae60{% else %}#e74c3c{% endif %}; font-weight: bold;">
+                        {% if book.available %}✓ В наличии{% else %}✗ Нет в наличии{% endif %}
+                    </span>
+                </div>
+                
+                {% if book.available and session.user_id %}
+                <div>
+                    <button class="btn btn-success" onclick="openPurchaseModal({{ book.id }}, '{{ book.title }}')" style="padding: 1rem 2rem; font-size: 1.1rem;">
+                        <i class="fas fa-shopping-cart"></i> Купить или арендовать
+                    </button>
+                </div>
+                {% elif not session.user_id %}
+                <div class="alert alert-info">
+                    <p>Для покупки или аренды книги необходимо <a href="{{ url_for('login') }}">войти в систему</a>.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Описание книги -->
+        <div class="book-description">
+            <h2 style="margin-bottom: 1rem;">Описание</h2>
+            <p style="line-height: 1.8;">{{ book.description or 'Описание книги отсутствует.' }}</p>
+        </div>
+        
+        <!-- Похожие книги -->
+        <div class="similar-books" style="margin-top: 3rem;">
+            <h2 style="margin-bottom: 1.5rem;">Похожие книги</h2>
+            <div class="books-grid" style="grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));">
+                {% for similar in similar_books %}
+                <div class="book-card">
+                    <div class="book-image" style="height: 150px;">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <div class="book-content">
+                        <h4 class="book-title">{{ similar.title }}</h4>
+                        <p class="book-author">{{ similar.author }}</p>
+                        <a href="{{ url_for('book_detail', book_id=similar.id) }}" class="btn btn-sm">Подробнее</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно покупки/аренды (то же самое, что в books.html) -->
+<div id="purchaseModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalBookTitle"></h3>
+            <button class="modal-close" onclick="closePurchaseModal()">&times;</button>
+        </div>
+        <form id="purchaseForm" method="POST">
+            <input type="hidden" id="bookId" name="book_id">
+            
+            <div class="form-group">
+                <label>Выберите тип:</label>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <label>
+                        <input type="radio" name="type" value="buy" checked>
+                        Купить книгу
+                    </label>
+                    <label>
+                        <input type="radio" name="type" value="rent_2weeks">
+                        Арендовать на 2 недели
+                    </label>
+                    <label>
+                        <input type="radio" name="type" value="rent_1month">
+                        Арендовать на 1 месяц
+                    </label>
+                    <label>
+                        <input type="radio" name="type" value="rent_3months">
+                        Арендовать на 3 месяца
+                    </label>
+                </div>
+            </div>
+            
+            <div id="rentalInfo" style="display: none; background: #f8f9fa; padding: 1rem; border-radius: 5px; margin-bottom: 1rem;">
+                <p><strong>Срок аренды:</strong> <span id="rentalPeriod"></span></p>
+                <p><strong>Дата возврата:</strong> <span id="returnDate"></span></p>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn btn-success" style="width: 100%;">Подтвердить</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openPurchaseModal(bookId, bookTitle) {
+    document.getElementById('modalBookTitle').textContent = bookTitle;
+    document.getElementById('bookId').value = bookId;
+    document.getElementById('purchaseModal').style.display = 'block';
+    
+    // Установка action формы
+    document.getElementById('purchaseForm').action = `/purchase/${bookId}`;
+    
+    updateRentalInfo();
+}
+
+function closePurchaseModal() {
+    document.getElementById('purchaseModal').style.display = 'none';
+}
+
+function updateRentalInfo() {
+    const type = document.querySelector('input[name="type"]:checked').value;
+    const rentalInfo = document.getElementById('rentalInfo');
+    
+    if (type.startsWith('rent_')) {
+        rentalInfo.style.display = 'block';
+        
+        const periods = {
+            'rent_2weeks': '2 недели',
+            'rent_1month': '1 месяц',
+            'rent_3months': '3 месяца'
+        };
+        
+        const days = {
+            'rent_2weeks': 14,
+            'rent_1month': 30,
+            'rent_3months': 90
+        };
+        
+        document.getElementById('rentalPeriod').textContent = periods[type];
+        
+        // Расчет даты возврата
+        const returnDate = new Date();
+        returnDate.setDate(returnDate.getDate() + days[type]);
+        document.getElementById('returnDate').textContent = returnDate.toLocaleDateString();
+    } else {
+        rentalInfo.style.display = 'none';
+    }
+}
+
+// Обновление информации при изменении типа
+document.querySelectorAll('input[name="type"]').forEach(radio => {
+    radio.addEventListener('change', updateRentalInfo);
+});
+
+// Закрытие модального окна при клике вне его
+window.onclick = function(event) {
+    const modal = document.getElementById('purchaseModal');
+    if (event.target == modal) {
+        closePurchaseModal();
+    }
+}
+</script>
+{% endblock %}

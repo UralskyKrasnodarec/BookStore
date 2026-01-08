@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет - Книжный магазин{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 style="margin: 2rem 0;">Личный кабинет</h1>
+    
+    <div class="user-info" style="background: white; padding: 2rem; border-radius: 10px; margin-bottom: 2rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+        <h2>Добро пожаловать, {{ session.username }}!</h2>
+        <p>Здесь вы можете управлять своими книгами и арендами.</p>
+    </div>
+    
+    <div class="dashboard-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+        <!-- Активные аренды -->
+        <div class="dashboard-card" style="background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+            <h3 style="margin-bottom: 1rem; color: #3498db;">
+                <i class="fas fa-history"></i> Активные аренды
+            </h3>
+            <div id="active-rentals">
+                <p style="color: #7f8c8d;">Загрузка аренд...</p>
+            </div>
+        </div>
+        
+        <!-- Купленные книги -->
+        <div class="dashboard-card" style="background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+            <h3 style="margin-bottom: 1rem; color: #27ae60;">
+                <i class="fas fa-shopping-bag"></i> Купленные книги
+            </h3>
+            <div id="purchased-books">
+                <p style="color: #7f8c8d;">Загрузка покупок...</p>
+            </div>
+        </div>
+        
+        <!-- Рекомендации -->
+        <div class="dashboard-card" style="background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+            <h3 style="margin-bottom: 1rem; color: #e74c3c;">
+                <i class="fas fa-star"></i> Рекомендуем почитать
+            </h3>
+            <div id="recommendations">
+                <p style="color: #7f8c8d;">Загрузка рекомендаций...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Здесь можно добавить загрузку данных пользователя через AJAX
+    // Для демонстрации просто покажем заглушки
+    
+    const activeRentals = document.getElementById('active-rentals');
+    const purchasedBooks = document.getElementById('purchased-books');
+    const recommendations = document.getElementById('recommendations');
+    
+    // Пример данных (в реальном приложении нужно получать с сервера)
+    setTimeout(() => {
+        activeRentals.innerHTML = `
+            <div style="padding: 0.5rem; border-bottom: 1px solid #eee;">
+                <p><strong>Мастер и Маргарита</strong></p>
+                <p style="font-size: 0.9em; color: #7f8c8d;">Возврат до: 2024-01-20</p>
+            </div>
+        `;
+        
+        purchasedBooks.innerHTML = `
+            <div style="padding: 0.5rem; border-bottom: 1px solid #eee;">
+                <p><strong>1984</strong> - Джордж Оруэлл</p>
+            </div>
+            <div style="padding: 0.5rem; border-bottom: 1px solid #eee;">
+                <p><strong>Убить пересмешника</strong> - Харпер Ли</p>
+            </div>
+        `;
+        
+        recommendations.innerHTML = `
+            <div style="padding: 0.5rem; border-bottom: 1px solid #eee;">
+                <p><strong>Атлант расправил плечи</strong> - Айн Рэнд</p>
+                <button class="btn btn-sm" style="margin-top: 0.5rem;">Подробнее</button>
+            </div>
+        `;
+    }, 1000);
+});
+</script>
+{% endblock %}

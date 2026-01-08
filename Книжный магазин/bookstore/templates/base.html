@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Книжный магазин{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="{{ url_for('index') }}" class="logo">
+                <i class="fas fa-book"></i> Книжный магазин
+            </a>
+            <ul class="nav-links">
+                {% if session.user_id %}
+                    {% if session.role == 'admin' %}
+                        <li><a href="{{ url_for('admin_dashboard') }}"><i class="fas fa-tachometer-alt"></i> Панель администратора</a></li>
+                        <li><a href="{{ url_for('admin_books') }}"><i class="fas fa-book"></i> Управление книгами</a></li>
+                        <li><a href="{{ url_for('admin_rentals') }}"><i class="fas fa-history"></i> Аренды</a></li>
+                    {% else %}
+                        <li><a href="{{ url_for('user_dashboard') }}"><i class="fas fa-user"></i> Личный кабинет</a></li>
+                    {% endif %}
+                    <li><a href="{{ url_for('books') }}"><i class="fas fa-book-open"></i> Каталог книг</a></li>
+                    <li><a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Выйти ({{ session.username }})</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('login') }}"><i class="fas fa-sign-in-alt"></i> Войти</a></li>
+                    <li><a href="{{ url_for('books') }}"><i class="fas fa-book-open"></i> Каталог книг</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Уведомления -->
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'error' if category == 'error' else 'info' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Основное содержимое -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Футер -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Книжный магазин. Все права защищены.</p>
+            <p>Книги - это двери в другие миры</p>
+        </div>
+    </footer>
+
+    <!-- Скрипты -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

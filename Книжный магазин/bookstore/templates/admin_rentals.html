@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Управление арендами - Книжный магазин{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 style="margin: 2rem 0;">
+        <i class="fas fa-history"></i> Управление арендами
+    </h1>
+    
+    <div class="admin-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h2>Активные аренды</h2>
+            <a href="{{ url_for('send_reminders') }}" class="btn btn-success">
+                <i class="fas fa-bell"></i> Отправить напоминания
+            </a>
+        </div>
+        
+        {% if rentals %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID аренды</th>
+                        <th>Пользователь</th>
+                        <th>Книга</th>
+                        <th>Дата аренды</th>
+                        <th>Дата возврата</th>
+                        <th>Осталось дней</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rental in rentals %}
+                    <tr>
+                        <td>{{ rental.id }}</td>
+                        <td>{{ rental.username }}</td>
+                        <td>{{ rental.title }}</td>
+                        <td>{{ rental.rental_date[:10] }}</td>
+                        <td>{{ rental.return_date }}</td>
+                        <td>
+                            {% set return_date = rental.return_date|string %}
+                            {% set days_left = (return_date.split('-')[2]|int - now.day|int) %}
+                            {% if days_left > 3 %}
+                                <span style="color: #27ae60;">{{ days_left }} дней</span>
+                            {% elif days_left > 0 %}
+                                <span style="color: #f39c12;">{{ days_left }} дней</span>
+                            {% else %}
+                                <span style="color: #e74c3c;">Просрочено</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm btn-success" onclick="markAsReturned({{ rental.id }})">
+                                    <i class="fas fa-check"></i> Вернул
+                                </button>
+                                <button class="btn btn-sm btn-secondary" onclick="sendReminder({{ rental.id }}, '{{ rental.username }}')">
+                                    <i class="fas fa-envelope"></i> Напомнить
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 3rem; background: #f8f9fa; border-radius: 10px;">
+            <h3>Нет активных аренд</h3>
+            <p>Все книги в наличии</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function markAsReturned(rentalId) {
+    if (confirm('Отметить книгу как возвращенную?')) {
+        fetch(`/admin/rental/${rentalId}/return`, {
+            method: 'POST',
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Книга отмечена как возвращенная!');
+                location.reload();
+            }
+        });
+    }
+}
+
+function sendReminder(rentalId, username) {
+    if (confirm(`Отправить напоминание пользователю ${username}?`)) {
+        fetch(`/admin/rental/${rentalId}/remind`, {
+            method: 'POST',
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Напоминание отправлено!');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

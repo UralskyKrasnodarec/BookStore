@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Панель администратора - Книжный магазин{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 style="margin: 2rem 0;">
+        <i class="fas fa-tachometer-alt"></i> Панель администратора
+    </h1>
+    
+    <!-- Статистика -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3 id="total-books">0</h3>
+            <p>Всего книг</p>
+        </div>
+        <div class="stat-card" style="background: linear-gradient(135deg, #27ae60, #219653);">
+            <h3 id="available-books">0</h3>
+            <p>Доступно книг</p>
+        </div>
+        <div class="stat-card" style="background: linear-gradient(135deg, #e74c3c, #c0392b);">
+            <h3 id="active-rentals">0</h3>
+            <p>Активных аренд</p>
+        </div>
+    </div>
+    
+    <!-- Быстрые действия -->
+    <div class="admin-content" style="margin-top: 2rem;">
+        <h2 style="margin-bottom: 1.5rem;">Быстрые действия</h2>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <a href="{{ url_for('admin_books') }}" class="btn">
+                <i class="fas fa-book"></i> Управление книгами
+            </a>
+            <a href="{{ url_for('admin_rentals') }}" class="btn btn-success">
+                <i class="fas fa-history"></i> Просмотр аренд
+            </a>
+            <a href="{{ url_for('send_reminders') }}" class="btn btn-secondary">
+                <i class="fas fa-bell"></i> Отправить напоминания
+            </a>
+            <button class="btn" onclick="openAddBookModal()">
+                <i class="fas fa-plus"></i> Добавить книгу
+            </button>
+        </div>
+    </div>
+    
+    <!-- Недавние действия -->
+    <div class="admin-content" style="margin-top: 2rem;">
+        <h2 style="margin-bottom: 1.5rem;">Недавние действия</h2>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Действие</th>
+                        <th>Пользователь</th>
+                        <th>Детали</th>
+                    </tr>
+                </thead>
+                <tbody id="recent-actions">
+                    <!-- Данные будут загружены через JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для добавления книги -->
+<div id="addBookModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Добавить новую книгу</h3>
+            <button class="modal-close" onclick="closeAddBookModal()">&times;</button>
+        </div>
+        <form id="addBookForm" onsubmit="addBook(event)">
+            <div class="form-group">
+                <label for="title">Название:</label>
+                <input type="text" id="title" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="author">Автор:</label>
+                <input type="text" id="author" name="author" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="category">Категория:</label>
+                <input type="text" id="category" name="category" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="year">Год:</label>
+                <input type="number" id="year" name="year" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="price">Цена:</label>
+                <input type="number" step="0.01" id="price" name="price" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="description">Описание:</label>
+                <textarea id="description" name="description" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="available" checked> Доступна
+                </label>
+            </div>
+            <button type="submit" class="btn btn-success">Добавить книгу</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Загрузка статистики
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/stats')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('total-books').textContent = data.total_books;
+            document.getElementById('available-books').textContent = data.available_books;
+            document.getElementById('active-rentals').textContent = data.active_rentals;
+        });
+    
+    // Загрузка недавних действий
+    loadRecentActions();
+});
+
+function loadRecentActions() {
+    const actionsTable = document.getElementById('recent-actions');
+    // В реальном приложении загружаем с сервера
+    const actions = [
+        {date: '2024-01-10', action: 'Покупка книги', user: 'user', details: 'Мастер и Маргарита'},
+        {date: '2024-01-09', action: 'Аренда книги', user: 'user2', details: '1984 (14 дней)'},
+        {date: '2024-01-08', action: 'Добавление книги', user: 'admin', details: 'Новая книга добавлена'}
+    ];
+    
+    actionsTable.innerHTML = actions.map(action => `
+        <tr>
+            <td>${action.date}</td>
+            <td>${action.action}</td>
+            <td>${action.user}</td>
+            <td>${action.details}</td>
+        </tr>
+    `).join('');
+}
+
+function openAddBookModal() {
+    document.getElementById('addBookModal').style.display = 'block';
+}
+
+function closeAddBookModal() {
+    document.getElementById('addBookModal').style.display = 'none';
+}
+
+function addBook(event) {
+    event.preventDefault();
+    const form = event.target;
+    const formData = new FormData(form);
+    
+    // В реальном приложении отправляем на сервер
+    fetch('/admin/book/add', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Книга успешно добавлена!');
+            closeAddBookModal();
+            form.reset();
+            // Обновляем статистику
+            location.reload();
+        }
+    });
+}
+
+// Закрытие модального окна при клике вне его
+window.onclick = function(event) {
+    const modal = document.getElementById('addBookModal');
+    if (event.target == modal) {
+        closeAddBookModal();
+    }
+}
+</script>
+{% endblock %}

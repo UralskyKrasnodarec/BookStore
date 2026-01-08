@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Управление книгами - Книжный магазин{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 style="margin: 2rem 0;">
+        <i class="fas fa-book"></i> Управление книгами
+    </h1>
+    
+    <!-- Быстрые действия -->
+    <div style="margin-bottom: 2rem;">
+        <button class="btn btn-success" onclick="openAddBookModal()">
+            <i class="fas fa-plus"></i> Добавить новую книгу
+        </button>
+    </div>
+    
+    <!-- Таблица книг -->
+    <div class="admin-content">
+        <h2 style="margin-bottom: 1.5rem;">Список книг</h2>
+        
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Автор</th>
+                        <th>Категория</th>
+                        <th>Год</th>
+                        <th>Цена</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for book in books %}
+                    <tr>
+                        <td>{{ book.id }}</td>
+                        <td><strong>{{ book.title }}</strong></td>
+                        <td>{{ book.author }}</td>
+                        <td>{{ book.category }}</td>
+                        <td>{{ book.year }}</td>
+                        <td>${{ book.price }}</td>
+                        <td>
+                            {% if book.available %}
+                            <span style="color: #27ae60; font-weight: bold;">✓ В наличии</span>
+                            {% else %}
+                            <span style="color: #e74c3c; font-weight: bold;">✗ Нет в наличии</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-sm" onclick="editBook({{ book.id }})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <a href="{{ url_for('delete_book', book_id=book.id) }}" class="btn btn-sm btn-danger" onclick="return confirm('Вы уверены?')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                <a href="{{ url_for('book_detail', book_id=book.id) }}" class="btn btn-sm btn-secondary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно добавления книги -->
+<div id="addBookModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Добавить новую книгу</h3>
+            <button class="modal-close" onclick="closeAddBookModal()">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('add_book') }}">
+            <div class="form-group">
+                <label for="title">Название:</label>
+                <input type="text" id="title" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="author">Автор:</label>
+                <input type="text" id="author" name="author" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="category">Категория:</label>
+                <input type="text" id="category" name="category" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="year">Год:</label>
+                <input type="number" id="year" name="year" class="form-control" required min="1000" max="2024">
+            </div>
+            <div class="form-group">
+                <label for="price">Цена:</label>
+                <input type="number" step="0.01" id="price" name="price" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="description">Описание:</label>
+                <textarea id="description" name="description" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="available" checked> Доступна
+                </label>
+            </div>
+            <button type="submit" class="btn btn-success">Добавить книгу</button>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно редактирования книги -->
+<div id="editBookModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Редактировать книгу</h3>
+            <button class="modal-close" onclick="closeEditBookModal()">&times;</button>
+        </div>
+        <form id="editBookForm" method="POST">
+            <input type="hidden" id="editBookId" name="book_id">
+            <div class="form-group">
+                <label for="editTitle">Название:</label>
+                <input type="text" id="editTitle" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="editAuthor">Автор:</label>
+                <input type="text" id="editAuthor" name="author" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="editCategory">Категория:</label>
+                <input type="text" id="editCategory" name="category" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="editYear">Год:</label>
+                <input type="number" id="editYear" name="year" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="editPrice">Цена:</label>
+                <input type="number" step="0.01" id="editPrice" name="price" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="editDescription">Описание:</label>
+                <textarea id="editDescription" name="description" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="editAvailable" name="available"> Доступна
+                </label>
+            </div>
+            <button type="submit" class="btn btn-success">Сохранить изменения</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openAddBookModal() {
+    document.getElementById('addBookModal').style.display = 'block';
+}
+
+function closeAddBookModal() {
+    document.getElementById('addBookModal').style.display = 'none';
+}
+
+function editBook(bookId) {
+    // В реальном приложении здесь будет AJAX-запрос для получения данных книги
+    // Для демонстрации используем данные из таблицы
+    
+    const row = document.querySelector(`tr:has(td:first-child:contains('${bookId}'))`);
+    if (!row) return;
+    
+    const cells = row.querySelectorAll('td');
+    
+    document.getElementById('editBookId').value = bookId;
+    document.getElementById('editTitle').value = cells[1].querySelector('strong').textContent;
+    document.getElementById('editAuthor').value = cells[2].textContent;
+    document.getElementById('editCategory').value = cells[3].textContent;
+    document.getElementById('editYear').value = cells[4].textContent;
+    document.getElementById('editPrice').value = cells[5].textContent.replace('$', '');
+    
+    // Установка статуса доступности
+    const statusText = cells[6].textContent;
+    document.getElementById('editAvailable').checked = statusText.includes('✓');
+    
+    // Установка action формы
+    document.getElementById('editBookForm').action = `/admin/book/edit/${bookId}`;
+    
+    document.getElementById('editBookModal').style.display = 'block';
+}
+
+function closeEditBookModal() {
+    document.getElementById('editBookModal').style.display = 'none';
+}
+
+// Закрытие модальных окон при клике вне их
+window.onclick = function(event) {
+    const addModal = document.getElementById('addBookModal');
+    const editModal = document.getElementById('editBookModal');
+    
+    if (event.target == addModal) closeAddBookModal();
+    if (event.target == editModal) closeEditBookModal();
+}
+</script>
+{% endblock %}

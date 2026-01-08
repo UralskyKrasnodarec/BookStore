@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог книг - Книжный магазин{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 style="margin: 2rem 0;">Каталог книг</h1>
+    
+    <!-- Фильтры и сортировка -->
+    <div class="filters">
+        <form method="GET" action="{{ url_for('books') }}">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                <div class="filter-group">
+                    <label for="sort_by">Сортировать по:</label>
+                    <select id="sort_by" name="sort_by" class="form-control" onchange="this.form.submit()">
+                        <option value="title" {% if current_sort == 'title' %}selected{% endif %}>Названию</option>
+                        <option value="author" {% if current_sort == 'author' %}selected{% endif %}>Автору</option>
+                        <option value="year" {% if current_sort == 'year' %}selected{% endif %}>Году (сначала новые)</option>
+                        <option value="price" {% if current_sort == 'price' %}selected{% endif %}>Цене (сначала дешевые)</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="category">Категория:</label>
+                    <select id="category" name="category" class="form-control" onchange="this.form.submit()">
+                        <option value="">Все категории</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.category }}" {% if current_category == cat.category %}selected{% endif %}>
+                            {{ cat.category }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="author">Автор:</label>
+                    <select id="author" name="author" class="form-control" onchange="this.form.submit()">
+                        <option value="">Все авторы</option>
+                        {% for auth in authors %}
+                        <option value="{{ auth.author }}" {% if current_author == auth.author %}selected{% endif %}>
+                            {{ auth.author }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="filter-group" style="align-self: end;">
+                    <button type="submit" class="btn">Применить фильтры</button>
+                    <a href="{{ url_for('books') }}" class="btn btn-secondary">Сбросить</a>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Список книг -->
+    {% if books %}
+    <div class="books-grid">
+        {% for book in books %}
+        <div class="book-card">
+            <div class="book-image" style="background: linear-gradient(135deg, {% cycle '#3498db', '#27ae60', '#e74c3c', '#f39c12' %}, {% cycle '#2c3e50', '#219653', '#c0392b', '#d35400' %});">
+                <i class="fas fa-book"></i>
+            </div>
+            <div class="book-content">
+                <h3 class="book-title">{{ book.title }}</h3>
+                <p class="book-author">{{ book.author }}</p>
+                <p class="book-category">{{ book.category }} ({{ book.year }})</p>
+                <p class="book-price">${{ book.price }}</p>
+                <p class="book-status" style="color: {% if book.available %}#27ae60{% else %}#e74c3c{% endif %}; font-weight: bold;">
+                    {% if book.available %}✓ В наличии{% else %}✗ Нет в наличии{% endif %}
+                </p>
+                <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                    <a href="{{ url_for('book_detail', book_id=book.id) }}" class="btn" style="flex: 1;">Подробнее</a>
+                    {% if book.available and session.user_id %}
+                    <button class="btn btn-success" onclick="openPurchaseModal({{ book.id }}, '{{ book.title }}')">
+                        <i class="fas fa-shopping-cart"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 3rem; background: white; border-radius: 10px;">
+        <h3>Книги не найдены</h3>
+        <p>Попробуйте изменить параметры фильтрации</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Модальное окно покупки/аренды -->
+<div id="purchaseModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalBookTitle"></h3>
+            <button class="modal-close" onclick="closePurchaseModal()">&times;</button>
+        </div>
+        <form id="purchaseForm" method="POST">
+            <input type="hidden" id="bookId" name="book_id">
+            
+            <div class="form-group">
+                <label>Выберите тип:</label>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <label>
+                        <input type="radio" name="type" value="buy" checked>
+                        Купить книгу
+                    </label>
+                    <label>
+                        <input type="radio" name="type" value="rent_2weeks">
+                        Арендовать на 2 недели
+                    </label>
+                    <label>
+                        <input type="radio" name="type" value="rent_1month">
+                        Арендовать на 1 месяц
+                    </label>
+                    <label>
+                        <input type="radio" name="type" value="rent_3months">
+                        Арендовать на 3 месяца
+                    </label>
+                </div>
+            </div>
+            
+            <div id="rentalInfo" style="display: none; background: #f8f9fa; padding: 1rem; border-radius: 5px; margin-bottom: 1rem;">
+                <p><strong>Срок аренды:</strong> <span id="rentalPeriod"></span></p>
+                <p><strong>Дата возврата:</strong> <span id="returnDate"></span></p>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn btn-success" style="width: 100%;">Подтвердить</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentBookId = null;
+
+function openPurchaseModal(bookId, bookTitle) {
+    currentBookId = bookId;
+    document.getElementById('modalBookTitle').textContent = bookTitle;
+    document.getElementById('bookId').value = bookId;
+    document.getElementById('purchaseModal').style.display = 'block';
+    
+    // Установка action формы
+    document.getElementById('purchaseForm').action = `/purchase/${bookId}`;
+    
+    updateRentalInfo();
+}
+
+function closePurchaseModal() {
+    document.getElementById('purchaseModal').style.display = 'none';
+}
+
+function updateRentalInfo() {
+    const type = document.querySelector('input[name="type"]:checked').value;
+    const rentalInfo = document.getElementById('rentalInfo');
+    
+    if (type.startsWith('rent_')) {
+        rentalInfo.style.display = 'block';
+        
+        const periods = {
+            'rent_2weeks': '2 недели',
+            'rent_1month': '1 месяц',
+            'rent_3months': '3 месяца'
+        };
+        
+        const days = {
+            'rent_2weeks': 14,
+            'rent_1month': 30,
+            'rent_3months': 90
+        };
+        
+        document.getElementById('rentalPeriod').textContent = periods[type];
+        
+        // Расчет даты возврата
+        const returnDate = new Date();
+        returnDate.setDate(returnDate.getDate() + days[type]);
+        document.getElementById('returnDate').textContent = returnDate.toLocaleDateString();
+    } else {
+        rentalInfo.style.display = 'none';
+    }
+}
+
+// Обновление информации при изменении типа
+document.querySelectorAll('input[name="type"]').forEach(radio => {
+    radio.addEventListener('change', updateRentalInfo);
+});
+
+// Закрытие модального окна при клике вне его
+window.onclick = function(event) {
+    const modal = document.getElementById('purchaseModal');
+    if (event.target == modal) {
+        closePurchaseModal();
+    }
+}
+</script>
+{% endblock %}
